@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>选我吧！</title>
+    <style>
+      :root {
+        --bg: #fffaf7;
+        --bg-soft: #fff1eb;
+        --card: rgba(255, 255, 255, 0.88);
+        --line: #efdcd3;
+        --text: #4a3d37;
+        --muted: #8c7b73;
+        --accent: #f2a497;
+        --accent-deep: #e58f82;
+        --danger: #c58b8b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--text);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at 15% 10%, #ffffffcc 0%, transparent 36%),
+          radial-gradient(circle at 85% 15%, #ffe5ddc4 0%, transparent 38%),
+          linear-gradient(135deg, var(--bg), var(--bg-soft));
+      }
+
+      .wrap {
+        width: min(860px, 92%);
+        margin: 28px auto 40px;
+      }
+
+      .top {
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--card);
+        box-shadow: 0 10px 28px rgba(138, 108, 92, 0.12);
+        padding: 20px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+      }
+
+      .sub {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+
+      .tabs {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .tab {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--text);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .tab.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      .panel {
+        margin-top: 16px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+        box-shadow: 0 12px 30px rgba(136, 104, 87, 0.12);
+        padding: 18px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 1.2rem;
+      }
+
+      .wheel-box {
+        margin-top: 10px;
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .pointer {
+        position: absolute;
+        top: -2px;
+        width: 0;
+        height: 0;
+        border-left: 12px solid transparent;
+        border-right: 12px solid transparent;
+        border-top: 20px solid #ee7f72;
+        z-index: 3;
+      }
+
+      .wheel {
+        width: min(72vw, 320px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 7px solid #fff;
+        box-shadow:
+          inset 0 0 0 1px #ead8cf,
+          0 12px 26px rgba(149, 111, 92, 0.18);
+        position: relative;
+        transition: transform 4s cubic-bezier(0.13, 0.8, 0.2, 1);
+        overflow: hidden;
+      }
+
+      .wheel::after {
+        content: "";
+        position: absolute;
+        inset: 47%;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #ead8cf;
+        z-index: 2;
+      }
+
+      .labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .label {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: center;
+        width: 28px;
+        height: 96px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: 0;
+        color: #fff;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .winner {
+        margin-top: 12px;
+        border: 1px dashed #efc9bf;
+        border-radius: 12px;
+        background: #fff9f6;
+        padding: 10px 12px;
+        text-align: center;
+        color: var(--muted);
+        min-height: 2.8em;
+      }
+
+      .winner.active {
+        animation: pop-in 480ms cubic-bezier(0.2, 0.9, 0.2, 1);
+        color: #b65d52;
+        border-color: #efb0a3;
+        background: #fff3ee;
+      }
+
+      .winner b {
+        color: #d7685b;
+        font-size: 1.2rem;
+      }
+
+      .confetti-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .confetti {
+        position: absolute;
+        width: 8px;
+        height: 12px;
+        border-radius: 2px;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        animation: confetti-fly 900ms ease-out forwards;
+      }
+
+      .result {
+        margin: 12px 0 0;
+        text-align: center;
+        min-height: 1.4em;
+        color: var(--muted);
+      }
+
+      .result b {
+        color: #cf7265;
+      }
+
+      .spin {
+        margin-top: 10px;
+        width: 100%;
+      }
+
+      .controls {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 11px;
+        color: var(--text);
+        background: #fff;
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        padding: 9px 12px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--accent-deep);
+      }
+
+      .ghost {
+        background: #fff;
+        color: var(--text);
+        border: 1px solid var(--line);
+        white-space: nowrap;
+        writing-mode: horizontal-tb;
+        text-orientation: mixed;
+        min-width: 96px;
+        flex-shrink: 0;
+      }
+
+      .ghost:hover {
+        background: #fff7f3;
+      }
+
+      .items {
+        margin-top: 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        max-height: 240px;
+        overflow: auto;
+        padding: 8px;
+      }
+
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 6px;
+        border-bottom: 1px dashed #f5e8e2;
+      }
+
+      .item:last-child {
+        border-bottom: 0;
+      }
+
+      .text {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .text.deleted {
+        text-decoration: line-through;
+        color: #ad9f98;
+      }
+
+      .toggle {
+        background: #fff;
+        color: var(--danger);
+        border: 1px solid #edd3d3;
+        font-size: 0.78rem;
+        padding: 5px 8px;
+      }
+
+      .toggle:hover {
+        background: #fff4f4;
+      }
+
+      .tip {
+        margin: 8px 0 0;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      @keyframes pop-in {
+        0% {
+          transform: scale(0.82);
+          opacity: 0;
+        }
+        65% {
+          transform: scale(1.06);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes confetti-fly {
+        0% {
+          transform: translate(-50%, -50%) rotate(0deg);
+          opacity: 1;
+        }
+        100% {
+          transform:
+            translate(
+              calc(-50% + var(--dx)),
+              calc(-50% + var(--dy))
+            )
+            rotate(var(--rot));
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="top">
+        <h1>选我吧！</h1>
+        <p class="sub">不知道玩什么、吃什么、聊什么时，转一下就有答案。</p>
+        <div class="tabs" id="tabs"></div>
+      </section>
+
+      <section class="panel" id="panel"></section>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "triple-wheel-data-v3";
+      const INITIAL = [
+        {
+          id: "play",
+          title: "玩什么",
+          items: [
+            { text: "武功山", deleted: false },
+            { text: "攀岩", deleted: false },
+            { text: "射击", deleted: false },
+            { text: "游乐园", deleted: false },
+            { text: "东湖游船", deleted: false },
+            { text: "看日落", deleted: false },
+            { text: "宏村", deleted: false }
+          ]
+        },
+        {
+          id: "eat",
+          title: "吃什么",
+          items: [
+            { text: "光头烧烤", deleted: false },
+            { text: "砂锅粥", deleted: false },
+            { text: "粥底火锅", deleted: false },
+            { text: "火锅", deleted: false },
+            { text: "土豆牛腩", deleted: false },
+            { text: "鱼", deleted: false },
+            { text: "日料", deleted: false },
+            { text: "铁朋酒楼", deleted: false }
+          ]
+        },
+        {
+          id: "talk",
+          title: "聊什么",
+          items: [
+            { text: "最近想去的旅行地", deleted: false },
+            { text: "今年最开心的一件事", deleted: false },
+            { text: "童年回忆", deleted: false },
+            { text: "理想生活", deleted: false },
+            { text: "奇怪但有趣的冷知识", deleted: false }
+          ]
+        }
+      ];
+
+      const palette = ["#f6b6a8", "#ef9f9f", "#f0c4a2", "#d7b5e8", "#9ecad2", "#f5be85", "#a8d4c1", "#f8a8b6"];
+
+      const state = load();
+      const rotations = { play: 0, eat: 0, talk: 0 };
+      const spinning = { play: false, eat: false, talk: false };
+      let activeTab = 0;
+      const tabsEl = document.getElementById("tabs");
+      const panelEl = document.getElementById("panel");
+
+      function cloneInitial() {
+        return JSON.parse(JSON.stringify(INITIAL));
+      }
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneInitial();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed) || parsed.length !== 3) return cloneInitial();
+          return parsed;
+        } catch {
+          return cloneInitial();
+        }
+      }
+
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function activeItems(wheel) {
+        return wheel.items.filter((item) => !item.deleted && item.text.trim());
+      }
+
+      function gradientFor(items) {
+        if (!items.length) return "#efe6e1";
+        const step = 360 / items.length;
+        const parts = items.map((_, i) => {
+          const start = Math.round(i * step);
+          const end = Math.round((i + 1) * step);
+          return `${palette[i % palette.length]} ${start}deg ${end}deg`;
+        });
+        return `conic-gradient(${parts.join(",")})`;
+      }
+
+      function escapeHtml(text) {
+        return text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function labelsHtml(items) {
+        if (!items.length) return "";
+        const step = 360 / items.length;
+        const radius = items.length <= 6 ? 96 : items.length <= 10 ? 106 : 114;
+        const fontSize = items.length <= 8 ? 14 : items.length <= 12 ? 12 : 11;
+        return items
+          .map((item, i) => {
+            // conic-gradient 的 0deg 在正上方，文字也按扇区中心角放置，避免落在分割线上
+            const angle = i * step + step / 2;
+            const shortText = compactLabel(item.text, items.length);
+            return `<div class="label" style="font-size:${fontSize}px; transform: translate(-50%, -50%) rotate(${angle}deg) translateY(-${radius}px);">${escapeHtml(shortText)}</div>`;
+          })
+          .join("");
+      }
+
+      function compactLabel(text, count) {
+        const clean = text.trim();
+        const maxLen = count <= 8 ? 6 : count <= 12 ? 5 : 4;
+        if (clean.length <= maxLen) return clean;
+        return `${clean.slice(0, maxLen)}…`;
+      }
+
+      function renderTabs() {
+        tabsEl.innerHTML = state
+          .map(
+            (wheel, index) =>
+              `<button class="tab ${index === activeTab ? "active" : ""}" data-action="switch-tab" data-index="${index}">${wheel.title}</button>`
+          )
+          .join("");
+      }
+
+      function renderPanel() {
+        const wheel = state[activeTab];
+        const active = activeItems(wheel);
+        panelEl.dataset.wheel = wheel.id;
+        panelEl.innerHTML = `
+          <h2 class="panel-title">${wheel.title}</h2>
+          <div class="wheel-box">
+            <div class="pointer"></div>
+            <div class="wheel" id="wheel" style="background:${gradientFor(active)}; transform: rotate(${rotations[wheel.id]}deg);">
+              <div class="labels" id="labels">${labelsHtml(active)}</div>
+            </div>
+            <div class="confetti-layer" id="confetti"></div>
+          </div>
+          <p class="result" id="result">点击“转一下”开始抽取</p>
+          <button class="spin" id="spin-btn" data-action="spin">转一下</button>
+          <div class="winner" id="winner">等待转盘停下后揭晓结果</div>
+          <div class="controls">
+            <input type="text" id="input" placeholder="输入一个新选项" maxlength="32" />
+            <button class="ghost" data-action="add">新增</button>
+          </div>
+          <div class="items">
+            ${wheel.items
+              .map(
+                (item, i) => `
+                <div class="item">
+                  <span class="text ${item.deleted ? "deleted" : ""}">${escapeHtml(item.text)}</span>
+                  <button class="toggle" data-action="toggle" data-item="${i}">${item.deleted ? "恢复" : "划线"}</button>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+          <p class="tip">划线仅做标记删除，被划线项不会再出现在转盘扇区中。</p>
+        `;
+      }
+
+      function addItem() {
+        const input = document.getElementById("input");
+        const text = input.value.trim();
+        if (!text) return;
+        state[activeTab].items.push({ text, deleted: false });
+        input.value = "";
+        save();
+        renderPanel();
+      }
+
+      function toggleItem(itemIndex) {
+        const item = state[activeTab].items[itemIndex];
+        item.deleted = !item.deleted;
+        save();
+        renderPanel();
+      }
+
+      function spin() {
+        const wheel = state[activeTab];
+        if (spinning[wheel.id]) return;
+        const spinningId = wheel.id;
+        const active = activeItems(wheel);
+        const resultEl = document.getElementById("result");
+        const winnerEl = document.getElementById("winner");
+        const wheelEl = document.getElementById("wheel");
+        const spinBtn = document.getElementById("spin-btn");
+
+        if (!active.length) {
+          resultEl.textContent = "没有可用选项，请先新增或恢复被划线选项。";
+          return;
+        }
+
+        const targetIndex = Math.floor(Math.random() * active.length);
+        const step = 360 / active.length;
+        const targetCenter = targetIndex * step + step / 2;
+        const extraTurns = 6 + Math.floor(Math.random() * 3);
+        const currentNorm = ((rotations[wheel.id] % 360) + 360) % 360;
+        const desiredNorm = (360 - targetCenter) % 360;
+        const alignDelta = (desiredNorm - currentNorm + 360) % 360;
+        const rotateTo = rotations[wheel.id] + extraTurns * 360 + alignDelta;
+        rotations[wheel.id] = rotateTo;
+        spinning[wheel.id] = true;
+        spinBtn.disabled = true;
+        spinBtn.textContent = "转动中...";
+        winnerEl.classList.remove("active");
+        winnerEl.textContent = "转盘转动中...";
+
+        wheelEl.style.transform = `rotate(${rotateTo}deg)`;
+        resultEl.textContent = "转盘转动中...";
+
+        window.setTimeout(() => {
+          const chosen = active[targetIndex].text;
+          spinning[spinningId] = false;
+          if (panelEl.dataset.wheel !== spinningId) return;
+          resultEl.innerHTML = `本轮结果：<b>${escapeHtml(chosen)}</b>`;
+          winnerEl.innerHTML = `就是它：<b>${escapeHtml(chosen)}</b>`;
+          winnerEl.classList.add("active");
+          fireConfetti();
+          spinBtn.disabled = false;
+          spinBtn.textContent = "转一下";
+        }, 4100);
+      }
+
+      function fireConfetti() {
+        const layer = document.getElementById("confetti");
+        if (!layer) return;
+        layer.innerHTML = "";
+        const colors = ["#f6b6a8", "#ef9f9f", "#f0c4a2", "#d7b5e8", "#9ecad2", "#f8a8b6", "#ffd36e"];
+        const count = 28;
+
+        for (let i = 0; i < count; i += 1) {
+          const piece = document.createElement("span");
+          piece.className = "confetti";
+          const angle = (Math.PI * 2 * i) / count;
+          const distance = 90 + Math.random() * 70;
+          const dx = Math.cos(angle) * distance;
+          const dy = Math.sin(angle) * distance;
+          piece.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+          piece.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+          piece.style.setProperty("--rot", `${Math.floor(Math.random() * 360)}deg`);
+          piece.style.background = colors[i % colors.length];
+          layer.appendChild(piece);
+        }
+
+        window.setTimeout(() => {
+          layer.innerHTML = "";
+        }, 950);
+      }
+
+      document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const action = target.dataset.action;
+        if (!action) return;
+
+        if (action === "switch-tab") {
+          activeTab = Number(target.dataset.index);
+          renderTabs();
+          renderPanel();
+          return;
+        }
+        if (action === "add") addItem();
+        if (action === "toggle") toggleItem(Number(target.dataset.item));
+        if (action === "spin") spin();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        if (target.id !== "input" || event.key !== "Enter") return;
+        addItem();
+      });
+
+      renderTabs();
+      renderPanel();
+    </script>
+  </body>
+</html>
